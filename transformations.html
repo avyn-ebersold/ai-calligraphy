@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨律 · Mathematical Calligraphy Transforms for MakeMeAHanzi</title>
+  <style>
+    :root {
+      --bg: #f3ede2;
+      --paper: #fbf8f1;
+      --card: #fffdf8;
+      --ink: #1c1917;
+      --muted: #6b6359;
+      --border: #dfd6c5;
+      --accent: #a62c2b;
+      --accent-soft: #f6e4e3;
+      --blue: #2563eb;
+      --shadow: 0 8px 26px rgba(45, 34, 20, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 20px 18px 40px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .seal {
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fffdf8;
+      display: grid;
+      place-items: center;
+      font-family: "KaiTi", "STKaiti", "Songti SC", serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .char-input {
+      width: 78px;
+      height: 42px;
+      font-size: 1.45rem;
+      text-align: center;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "KaiTi", "Microsoft YaHei", serif;
+    }
+
+    .char-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #f4eee2;
+      border-color: #c8bba4;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #8c2322;
+    }
+
+    button.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fffdf8;
+    }
+
+    .quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+
+    .quick-chars {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-chars span {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      font-size: 1rem;
+      font-family: "KaiTi", "STKaiti", serif;
+      border-radius: 6px;
+      background: var(--paper);
+    }
+
+    .view-switches {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Offline panel */
+    .offline-drawer {
+      display: none;
+      background: var(--card);
+      border: 1px dashed #c8bba4;
+      border-radius: 12px;
+      padding: 14px 18px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .offline-drawer.open { display: flex; }
+
+    .offline-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .offline-drawer textarea {
+      width: 100%;
+      min-height: 70px;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+
+    /* Main Studio Grid */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .style-tabs {
+      display: flex;
+      background: #efe8dc;
+      padding: 3px;
+      border-radius: 9px;
+      gap: 3px;
+    }
+
+    .style-tabs button {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+    }
+
+    .style-tabs button.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(166, 44, 43, 0.25);
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 10px;
+      border: 1.5px solid #d5cab6;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .canvas-stage canvas,
+    .canvas-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .panel-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .checkbox-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* 4-up Gallery View */
+    .gallery-grid {
+      display: none;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .gallery-grid.active { display: grid; }
+    .studio-grid.hidden { display: none; }
+
+    @media (max-width: 1020px) {
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .gallery-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .gallery-card h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .gallery-card p {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .gallery-card .mini-stage {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 1px solid #dfd6c5;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .gallery-card canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Controls & Telemetry */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 18px;
+    }
+
+    @media (max-width: 560px) {
+      .sliders { grid-template-columns: 1fr; }
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+    }
+
+    .slider-head span:last-child {
+      font-family: Consolas, monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .metric .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .metric .v {
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+    }
+
+    .math-desc {
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: #443e37;
+      background: var(--paper);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .status-line {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-line.error { color: var(--accent); font-weight: 600; }
+
+    /* Hidden SVG used for exact SVG path boundary sampling */
+    #measure-svg {
+      position: fixed;
+      width: 0;
+      height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <svg id="measure-svg" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <div class="container">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="seal">墨律</div>
+        <div>
+          <h1>Calligraphic Biomechanics Engine</h1>
+          <p>Character-agnostic mathematical transforms on raw MakeMeAHanzi stroke & median geometry</p>
+        </div>
+      </div>
+
+      <form class="input-group" id="char-form">
+        <input id="char-input" class="char-input" type="text" value="永" maxlength="4" aria-label="Chinese character" />
+        <button type="submit" class="primary">Load Character</button>
+      </form>
+    </div>
+
+    <!-- Quick Picks & View Modes -->
+    <div class="quick-bar">
+      <div class="quick-chars">
+        <span>Try:</span>
+        <button type="button" class="chip" data-char="永">永</button>
+        <button type="button" class="chip" data-char="书">书</button>
+        <button type="button" class="chip" data-char="龙">龙</button>
+        <button type="button" class="chip" data-char="飞">飞</button>
+        <button type="button" class="chip" data-char="风">风</button>
+        <button type="button" class="chip" data-char="春">春</button>
+        <button type="button" class="chip" data-char="道">道</button>
+        <button type="button" class="chip" data-char="水">水</button>
+        <button type="button" class="chip" data-char="墨">墨</button>
+        <button type="button" class="chip" data-char="授">授</button>
+        <button type="button" class="chip" data-char="舞">舞</button>
+        <button type="button" class="chip" data-char="爱">爱</button>
+      </div>
+      <div class="view-switches">
+        <button type="button" id="btn-studio" class="active">Studio View</button>
+        <button type="button" id="btn-gallery">4-Up Compare</button>
+        <button type="button" id="btn-offline">Local graphics.txt / JSON</button>
+      </div>
+    </div>
+
+    <!-- Optional Offline MakeMeAHanzi Loader -->
+    <div class="offline-drawer" id="offline-drawer">
+      <div class="offline-row">
+        <strong>Offline / Custom MakeMeAHanzi Input:</strong>
+        <input type="file" id="graphics-file" accept=".txt,.json" />
+        <span class="status-line" id="offline-status">Optionally load MakeMeAHanzi's graphics.txt locally (indexed in memory) or paste one JSON entry below.</span>
+      </div>
+      <textarea id="json-paste" placeholder='Paste a MakeMeAHanzi JSON object: {"strokes":[...],"medians":[...]}'></textarea>
+      <div class="offline-row">
+        <button type="button" id="btn-load-json">Render Pasted JSON</button>
+      </div>
+    </div>
+
+    <!-- Studio View (Side-by-Side Raw vs Selected Transform) -->
+    <div class="studio-grid" id="studio-grid">
+      <!-- Left: Raw MakeMeAHanzi -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            MakeMeAHanzi Input
+            <span class="badge" id="raw-char-badge">永</span>
+          </div>
+          <span class="status-line" id="load-status">Ready</span>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="raw-canvas" width="960" height="960"></canvas>
+        </div>
+
+        <div class="panel-tools">
+          <div class="checkbox-group">
+            <label><input type="checkbox" id="chk-raw-medians" checked /> Raw Medians</label>
+            <label><input type="checkbox" id="chk-raw-numbers" checked /> Stroke Order</label>
+            <label><input type="checkbox" id="chk-raw-radii" /> Extracted Radii</label>
+            <label><input type="checkbox" id="chk-grid" checked /> 米字格 Grid</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Transformed Calligraphy -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Calligraphic Transform</div>
+          <div class="style-tabs" id="style-tabs">
+            <button type="button" data-style="kaishu" class="active">楷书 Kaishu</button>
+            <button type="button" data-style="xingshu">行书 Xingshu</button>
+            <button type="button" data-style="caoshu">草书 Caoshu</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="out-canvas" width="960" height="960"></canvas>
+        </div>
+
+        <div class="panel-tools">
+          <div class="checkbox-group">
+            <label><input type="checkbox" id="chk-math-overlay" /> Kinematic Overlay (Speed & Bridges)</label>
+            <label><input type="checkbox" id="chk-paper-grain" checked /> Xuan Paper</label>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-animate" class="primary">▶ Animate Brush</button>
+            <button type="button" id="btn-download">PNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Up Comparison Gallery -->
+    <div class="gallery-grid" id="gallery-grid">
+      <div class="gallery-card" data-jump="kaishu">
+        <h3>Original (MakeMeAHanzi)</h3>
+        <p>Raw Arphic outline & medians</p>
+        <div class="mini-stage"><canvas id="gal-raw" width="600" height="600"></canvas></div>
+      </div>
+      <div class="gallery-card" data-jump="kaishu">
+        <h3>楷书 · Kaishu</h3>
+        <p>扛肩 tilt, 顿笔 corners, 提按 waist</p>
+        <div class="mini-stage"><canvas id="gal-kaishu" width="600" height="600"></canvas></div>
+      </div>
+      <div class="gallery-card" data-jump="xingshu">
+        <h3>行书 · Xingshu</h3>
+        <p>Wrist inertia, 牵丝 ligatures, 笔断意连</p>
+        <div class="mini-stage"><canvas id="gal-xingshu" width="600" height="600"></canvas></div>
+      </div>
+      <div class="gallery-card" data-jump="caoshu">
+        <h3>草书 · Caoshu</h3>
+        <p>Continuous flow, 使转 loops, 飞白 dry brush</p>
+        <div class="mini-stage"><canvas id="gal-caoshu" width="600" height="600"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Lower Controls & Diagnostics -->
+    <div class="lower-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Biomechanical Parameters</div>
+          <button type="button" id="btn-reset-params">Reset Style Preset</button>
+        </div>
+        <div class="sliders">
+          <div class="slider-item">
+            <div class="slider-head"><span>Wrist Inertia / Fluidity (惯性平滑)</span><span id="val-inertia">0.00</span></div>
+            <input type="range" id="sl-inertia" min="0" max="1" step="0.02" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>Posture Tilt & Sway (扛肩 / 倾侧)</span><span id="val-slant">0.00</span></div>
+            <input type="range" id="sl-slant" min="0" max="1.5" step="0.05" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>Ligatures & Loops (牵丝 / 使转)</span><span id="val-ligature">0.00</span></div>
+            <input type="range" id="sl-ligature" min="0" max="1.5" step="0.05" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>Pressure Contrast (提按轻重)</span><span id="val-pressure">0.00</span></div>
+            <input type="range" id="sl-pressure" min="0.2" max="1.8" step="0.05" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>Brush Scale (笔毫粗细)</span><span id="val-scale">1.00</span></div>
+            <input type="range" id="sl-scale" min="0.6" max="1.5" step="0.05" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span>Dry Brush / Flying White (飞白)</span><span id="val-dry">0.00</span></div>
+            <input type="range" id="sl-dry" min="0" max="1.2" step="0.05" />
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Extracted Geometry & Active Transform</div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric"><span class="k">Strokes</span><span class="v" id="m-strokes">—</span></div>
+          <div class="metric"><span class="k">Mean Radius R̄</span><span class="v" id="m-radius">—</span></div>
+          <div class="metric"><span class="k">Corners (折)</span><span class="v" id="m-corners">—</span></div>
+          <div class="metric"><span class="k">Ligatures (牵丝)</span><span class="v" id="m-bridges">—</span></div>
+          <div class="metric"><span class="k">Path Length</span><span class="v" id="m-length">—</span></div>
+          <div class="metric"><span class="k">Peak Speed</span><span class="v" id="m-speed">—</span></div>
+        </div>
+        <div class="math-desc" id="math-desc"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. VECTOR & GEOMETRY UTILITIES (Pure Math, Zero Character Logic)
+    // =========================================================================
+    const V = {
+      add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y }),
+      sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y }),
+      mul: (a, s) => ({ x: a.x * s, y: a.y * s }),
+      dot: (a, b) => a.x * b.x + a.y * b.y,
+      cross: (a, b) => a.x * b.y - a.y * b.x,
+      len: (a) => Math.hypot(a.x, a.y),
+      dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+      norm: (a) => {
+        const l = Math.hypot(a.x, a.y);
+        return l > 1e-6 ? { x: a.x / l, y: a.y / l } : { x: 1, y: 0 };
+      },
+      perp: (a) => ({ x: -a.y, y: a.x }),
+      lerp: (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+    };
+
+    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    // Deterministic smooth hash noise for bristle ink texture (no random flicker)
+    function hash1D(n) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+    function valueNoise1D(x) {
+      const i = Math.floor(x);
+      const f = x - i;
+      const u = f * f * (3 - 2 * f);
+      return hash1D(i) * (1 - u) + hash1D(i + 1) * u;
+    }
+
+    // Cubic Hermite interpolation
+    function evalHermite(p0, m0, p1, m1, t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1;
+      const h10 = t3 - 2 * t2 + t;
+      const h01 = -2 * t3 + 3 * t2;
+      const h11 = t3 - t2;
+      return {
+        x: h00 * p0.x + h10 * m0.x + h01 * p1.x + h11 * m1.x,
+        y: h00 * p0.y + h10 * m0.y + h01 * p1.y + h11 * m1.y
+      };
+    }
+
+    // =========================================================================
+    // 2. MAKEMEAHANZI GEOMETRIC FEATURE EXTRACTION
+    // =========================================================================
+    const measureSvg = document.getElementById('measure-svg');
+
+    function toCanvasCoord(pt) {
+      // MakeMeAHanzi graphics.txt standard transform: scale(1, -1) translate(0, -900)
+      return { x: pt[0], y: 900 - pt[1] };
+    }
+
+    function sampleSvgOutline(pathD) {
+      const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathEl.setAttribute('d', pathD);
+      measureSvg.appendChild(pathEl);
+      let pts = [];
+      try {
+        const total = pathEl.getTotalLength();
+        const count = clamp(Math.ceil(total / 10), 70, 220);
+        for (let i = 0; i < count; i++) {
+          const p = pathEl.getPointAtLength((i / count) * total);
+          pts.push({ x: p.x, y: 900 - p.y });
+        }
+      } catch (_) {
+        pts = [];
+      }
+      measureSvg.removeChild(pathEl);
+      return pts;
+    }
+
+    function resamplePolyline(rawPts, step = 6) {
+      // Deduplicate closely spaced points
+      const clean = [];
+      for (const p of rawPts) {
+        if (!clean.length || V.dist(clean[clean.length - 1], p) > 0.5) {
+          clean.push({ x: p.x, y: p.y });
+        }
+      }
+      if (clean.length === 0) return [];
+      if (clean.length === 1) return [clean[0], { x: clean[0].x + 2, y: clean[0].y + 2 }];
+
+      const cum = [0];
+      for (let i = 1; i < clean.length; i++) {
+        cum.push(cum[i - 1] + V.dist(clean[i - 1], clean[i]));
+      }
+      const totalLen = cum[cum.length - 1];
+      if (totalLen < 1) return [clean[0], clean[clean.length - 1]];
+
+      const nSteps = Math.max(4, Math.ceil(totalLen / step));
+      const out = [];
+      let seg = 0;
+      for (let i = 0; i <= nSteps; i++) {
+        const s = (i / nSteps) * totalLen;
+        while (seg < cum.length - 2 && cum[seg + 1] < s) seg++;
+        const segLen = Math.max(1e-6, cum[seg + 1] - cum[seg]);
+        const t = clamp((s - cum[seg]) / segLen, 0, 1);
+        const p = V.lerp(clean[seg], clean[seg + 1], t);
+        out.push({ x: p.x, y: p.y, s, u: i / nSteps });
+      }
+      return out;
+    }
+
+    function smoothScalarArray(arr, radius = 2) {
+      const n = arr.length;
+      const out = new Array(n);
+      for (let i = 0; i < n; i++) {
+        let sum = 0, wSum = 0;
+        for (let k = -radius; k <= radius; k++) {
+          const j = clamp(i + k, 0, n - 1);
+          const w = Math.exp(-(k * k) / (2 * (radius * 0.65) ** 2));
+          sum += arr[j] * w;
+          wSum += w;
+        }
+        out[i] = sum / wSum;
+      }
+      return out;
+    }
+
+    function computeTangentsAndCurvature(pts) {
+      const n = pts.length;
+      const tangents = new Array(n);
+      const curvatures = new Array(n).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        const a = pts[Math.max(0, i - 1)];
+        const b = pts[Math.min(n - 1, i + 1)];
+        tangents[i] = V.norm(V.sub(b, a));
+      }
+
+      // Windowed turning-angle curvature to ignore single-sample jitter
+      const win = Math.min(3, Math.floor((n - 1) / 2));
+      for (let i = 1; i < n - 1; i++) {
+        const i0 = Math.max(0, i - win);
+        const i1 = Math.min(n - 1, i + win);
+        const t0 = tangents[i0];
+        const t1 = tangents[i1];
+        const dTheta = Math.atan2(V.cross(t0, t1), V.dot(t0, t1));
+        const ds = Math.max(4, pts[i1].s - pts[i0].s);
+        curvatures[i] = dTheta / ds;
+      }
+      const smoothK = smoothScalarArray(curvatures, 2);
+
+      // Detect discrete calligraphic corners (转折)
+      const corners = [];
+      const totalLen = pts[n - 1].s || 1;
+      for (let i = 2; i < n - 2; i++) {
+        const u = pts[i].u;
+        if (u < 0.11 || u > 0.89) continue;
+        const absK = Math.abs(smoothK[i]);
+        if (absK > Math.abs(smoothK[i - 1]) && absK >= Math.abs(smoothK[i + 1])) {
+          // Measure integrated turn over +/- 24 units
+          let j0 = i, j1 = i;
+          while (j0 > 0 && pts[i].s - pts[j0].s < 26) j0--;
+          while (j1 < n - 1 && pts[j1].s - pts[i].s < 26) j1++;
+          const turn = Math.atan2(
+            V.cross(tangents[j0], tangents[j1]),
+            V.dot(tangents[j0], tangents[j1])
+          );
+          if (Math.abs(turn) > 0.56) {
+            if (!corners.length || pts[i].s - corners[corners.length - 1].s > 45) {
+              // Outward bisector for calligraphic shoulder (折肩)
+              const tIn = tangents[j0];
+              const tOut = tangents[j1];
+              const bisector = V.norm(V.sub(tIn, tOut));
+              corners.push({ idx: i, s: pts[i].s, u, turn, bisector });
+            }
+          }
+        }
+      }
+
+      return { tangents, curvatures: smoothK, corners, totalLen };
+    }
+
+    /**
+     * Converts raw MakeMeAHanzi { strokes, medians } into a rich, purely geometric
+     * feature representation used by all three calligraphic transforms.
+     */
+    function analyzeGlyph(rawData) {
+      const strokes = [];
+      let sumX = 0, sumY = 0, totalPts = 0;
+      let sumR = 0, countR = 0;
+      let totalCorners = 0;
+
+      const count = Math.min(rawData.strokes.length, rawData.medians.length);
+      for (let i = 0; i < count; i++) {
+        const outlinePts = sampleSvgOutline(rawData.strokes[i]);
+        const rawMed = rawData.medians[i].map(toCanvasCoord);
+        const pts = resamplePolyline(rawMed, 6);
+        if (pts.length < 2) continue;
+
+        // Extract inscribed medial radius from MakeMeAHanzi outline
+        const rawRadii = pts.map((p) => {
+          if (!outlinePts.length) return 22;
+          let minD = Infinity;
+          for (let j = 0; j < outlinePts.length; j++) {
+            const dx = p.x - outlinePts[j].x;
+            const dy = p.y - outlinePts[j].y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < minD) minD = d2;
+          }
+          return clamp(Math.sqrt(minD), 8, 56);
+        });
+        const radii = smoothScalarArray(rawRadii, 2);
+
+        const { tangents, curvatures, corners, totalLen } = computeTangentsAndCurvature(pts);
+        totalCorners += corners.length;
+
+        // Stroke orientation invariants
+        const chord = V.sub(pts[pts.length - 1], pts[0]);
+        const chordLen = Math.max(1, V.len(chord));
+        const angle = Math.atan2(chord.y, chord.x);
+        const horizontalness = Math.pow(Math.cos(angle), 2);
+        const verticalness = Math.pow(Math.sin(angle), 2);
+        const straightness = clamp(chordLen / Math.max(1, totalLen), 0, 1);
+
+        // Mean position of stroke
+        let mx = 0, my = 0;
+        for (const p of pts) {
+          mx += p.x; my += p.y;
+          sumX += p.x; sumY += p.y; totalPts++;
+        }
+        mx /= pts.length; my /= pts.length;
+
+        // Exit taper index from medial radius near end
+        const rMid = radii[Math.floor(radii.length * 0.65)] || 20;
+        const rEnd = radii[radii.length - 1] || 15;
+        const rNearEnd = radii[Math.max(0, radii.length - 3)] || rEnd;
+        const taperExit = clamp(1 - Math.min(rEnd, rNearEnd) / Math.max(10, rMid), 0, 1);
+
+        for (let k = Math.floor(radii.length * 0.15); k < Math.ceil(radii.length * 0.85); k++) {
+          sumR += radii[k];
+          countR++;
+        }
+
+        strokes.push({
+          index: i,
+          pts,
+          radii,
+          tangents,
+          curvatures,
+          corners,
+          length: totalLen,
+          chord,
+          angle,
+          horizontalness,
+          verticalness,
+          straightness,
+          centroid: { x: mx, y: my },
+          taperExit,
+          isDot: totalLen < 120,
+          outlinePts
+        });
+      }
+
+      const centroid = totalPts > 0 ? { x: sumX / totalPts, y: sumY / totalPts } : { x: 512, y: 512 };
+      const meanRadius = countR > 0 ? sumR / countR : 22;
+      const scaleRho = clamp(meanRadius / 24, 0.58, 1.15);
+
+      return {
+        strokes,
+        centroid,
+        meanRadius,
+        scaleRho,
+        totalCorners,
+        rawData
+      };
+    }
+
+    // =========================================================================
+    // 3. PREDICTIVE FEEDFORWARD SPRING-DAMPER KINEMATICS (Arm / Wrist Physics)
+    // =========================================================================
+    /**
+     * Integrates a 2nd-order viscoelastic wrist/arm model with cerebellar lookahead:
+     *   p''(t) = w_n^2 * (q(t + tau) - p(t)) - 2 * zeta * w_n * p'(t)
+     *
+     * Because tau ≈ (2*zeta / w_n) cancels steady-state phase lag on linear travel,
+     * straight strokes keep full amplitude while corners & rapid reversals round
+     * organically with true physical inertia.
+     */
+    function simulateWristTrajectory(refSamples, omega, zeta, lookaheadFactor = 1.0, dt = 0.012) {
+      if (refSamples.length < 2) return refSamples;
+      const totalT = refSamples[refSamples.length - 1].t;
+      if (totalT <= 1e-4) return refSamples;
+
+      const tau = lookaheadFactor * (2 * zeta / Math.max(1.5, omega));
+
+      // Helper: interpolate reference state at time t
+      let cursor = 0;
+      function sampleRefAt(tQuery) {
+        const t = clamp(tQuery, 0, totalT);
+        while (cursor > 0 && refSamples[cursor].t > t) cursor--;
+        while (cursor < refSamples.length - 2 && refSamples[cursor + 1].t < t) cursor++;
+        const a = refSamples[cursor];
+        const b = refSamples[cursor + 1];
+        const span = Math.max(1e-6, b.t - a.t);
+        const f = clamp((t - a.t) / span, 0, 1);
+        return {
+          x: a.x + (b.x - a.x) * f,
+          y: a.y + (b.y - a.y) * f,
+          baseR: a.baseR + (b.baseR - a.baseR) * f,
+          isBridge: f < 0.5 ? a.isBridge : b.isBridge,
+          bridgeU: a.bridgeU + (b.bridgeU - a.bridgeU) * f,
+          strokeIdx: f < 0.5 ? a.strokeIdx : b.strokeIdx,
+          uLocal: a.uLocal + (b.uLocal - a.uLocal) * f,
+          taperExit: a.taperExit
+        };
+      }
+
+      // Initialize position & initial velocity from first segment
+      let px = refSamples[0].x;
+      let py = refSamples[0].y;
+      const dt0 = Math.max(1e-3, refSamples[1].t - refSamples[0].t);
+      let vx = (refSamples[1].x - refSamples[0].x) / dt0 * 0.7;
+      let vy = (refSamples[1].y - refSamples[0].y) / dt0 * 0.7;
+
+      const out = [];
+      const steps = Math.max(20, Math.ceil(totalT / dt));
+      const actualDt = totalT / steps;
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i * actualDt;
+        const currRef = sampleRefAt(t);
+        const leadRef = sampleRefAt(t + tau);
+
+        // Spring-damper acceleration
+        const ax = omega * omega * (leadRef.x - px) - 2 * zeta * omega * vx;
+        const ay = omega * omega * (leadRef.y - py) - 2 * zeta * omega * vy;
+
+        // Semi-implicit Euler integration
+        vx += ax * actualDt;
+        vy += ay * actualDt;
+        px += vx * actualDt;
+        py += vy * actualDt;
+
+        // Gently pin exact start & soft-settle exact end
+        if (i === 0) { px = refSamples[0].x; py = refSamples[0].y; }
+
+        out.push({
+          x: px,
+          y: py,
+          vx,
+          vy,
+          speed: Math.hypot(vx, vy),
+          t,
+          baseR: currRef.baseR,
+          isBridge: currRef.isBridge,
+          bridgeU: currRef.bridgeU,
+          strokeIdx: currRef.strokeIdx,
+          uLocal: currRef.uLocal,
+          taperExit: currRef.taperExit
+        });
+      }
+
+      return out;
+    }
+
+    // Recompute spatial arc length, tangents, and curvature on a simulated trajectory
+    function annotateKinematics(samples) {
+      const n = samples.length;
+      let cumS = 0;
+      for (let i = 0; i < n; i++) {
+        if (i > 0) cumS += V.dist(samples[i - 1], samples[i]);
+        samples[i].s = cumS;
+      }
+      for (let i = 0; i < n; i++) {
+        const a = samples[Math.max(0, i - 1)];
+        const b = samples[Math.min(n - 1, i + 1)];
+        samples[i].tangent = V.norm(V.sub(b, a));
+      }
+      const win = 3;
+      for (let i = 0; i < n; i++) {
+        const i0 = Math.max(0, i - win);
+        const i1 = Math.min(n - 1, i + win);
+        const t0 = samples[i0].tangent;
+        const t1 = samples[i1].tangent;
+        const dTheta = Math.atan2(V.cross(t0, t1), V.dot(t0, t1));
+        const ds = Math.max(4, samples[i1].s - samples[i0].s);
+        samples[i].curvature = dTheta / ds;
+      }
+      return samples;
+    }
+
+    // =========================================================================
+    // 4. STYLE PRESETS & MATHEMATICAL TRANSFORMS (楷书 / 行书 / 草书)
+    // =========================================================================
+    const STYLE_PRESETS = {
+      kaishu: {
+        name: '楷书 Kaishu',
+        inertia: 0.10,
+        slant: 0.55,
+        ligature: 0.00,
+        pressure: 1.00,
+        scale: 1.00,
+        dry: 0.06,
+        description:
+          '<strong>楷书 (Regular Script):</strong> Applies ergonomic horizontal upward lift (扛肩 ≈ 3.8°), convex stroke arch, inward vertical tension (向背), radial core tightening (中宫收紧), 45° oblique entry press (起笔切锋), mid-stroke waist thinning (提笔), outward corner shoulders with pressing pauses (折肩顿笔), and geometric taper-aware exits (出锋/回锋). Complete brush lift between strokes.'
+      },
+      xingshu: {
+        name: '行书 Xingshu',
+        inertia: 0.52,
+        slant: 0.85,
+        ligature: 0.80,
+        pressure: 1.15,
+        scale: 0.96,
+        dry: 0.28,
+        description:
+          '<strong>行书 (Running Script):</strong> Applies forward-right kinematic shear, chains nearby or momentum-aligned strokes with Cubic Hermite hairline ligatures (牵丝), deflects separated stroke ends along inter-stroke momentum (笔断意连), and drives each chain through a feedforward spring-damper wrist ODE so corners round smoothly while speed inversely modulates brush pressure.'
+      },
+      caoshu: {
+        name: '草书 Caoshu',
+        inertia: 0.90,
+        slant: 1.15,
+        ligature: 1.25,
+        pressure: 1.40,
+        scale: 0.95,
+        dry: 0.78,
+        description:
+          '<strong>草书 (Cursive Script):</strong> Applies S-curve postural sway (摇曳), stitches the character into a continuous arm trajectory with centrifugal Hermite loops (使转) at sharp reversals, compresses dense stroke clusters in time, and integrates an under-damped viscoelastic arm ODE with dramatic 6:1 speed-pressure contrast and multi-bristle flying white (飞白) at peak velocities.'
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // TRANSFORM 1: 楷书 (KAISHU)
+    // -------------------------------------------------------------------------
+    function transformKaishu(glyph, params) {
+      const { strokes, centroid, scaleRho } = glyph;
+      const chains = [];
+      let totalTime = 0;
+
+      const tiltRad = 0.068 * params.slant; // ~3.9 deg at default 0.55..1
+      const corePull = 0.055 * params.slant;
+      const flarePush = 0.042 * params.slant;
+
+      for (const st of strokes) {
+        const n = st.pts.length;
+        const pts = [];
+
+        // 1. Structural & Ergonomic Posture Field
+        for (let i = 0; i < n; i++) {
+          const p = st.pts[i];
+          const u = p.u;
+          let x = p.x;
+          let y = p.y;
+
+          // 扛肩 (Shoulder lift on horizontals) + subtle convex arch
+          if (st.horizontalness > 0.35 && !st.isDot) {
+            const dx = x - st.centroid.x;
+            y -= st.horizontalness * dx * Math.tan(tiltRad);
+            const archAmp = Math.min(14, st.length * 0.019) * params.slant * st.straightness;
+            y -= st.horizontalness * archAmp * Math.sin(Math.PI * u);
+          }
+
+          // 向背 (Subtle inward waist curve on verticals)
+          if (st.verticalness > 0.4 && !st.isDot) {
+            const side = Math.sign(st.centroid.x - centroid.x) || 1;
+            const curveAmp = Math.min(11, st.length * 0.015) * params.slant * st.straightness;
+            x -= st.verticalness * side * curveAmp * Math.sin(Math.PI * u);
+          }
+
+          // 中宫收紧 (Radial core tightening + subtle peripheral expansion)
+          const rx = x - centroid.x;
+          const ry = y - centroid.y;
+          const r2 = rx * rx + ry * ry;
+          const radialFactor = 1 - corePull * Math.exp(-r2 / (2 * 260 * 260)) + flarePush * (r2 / (512 * 512));
+          x = centroid.x + rx * radialFactor;
+          y = centroid.y + ry * radialFactor;
+
+          // Corner outward shoulder bump (折肩)
+          for (const c of st.corners) {
+            const distS = p.s - c.s;
+            const bump = Math.exp(-(distS * distS) / (2 * 22 * 22));
+            const shoulderMag = (5.5 + 3.5 * params.pressure) * scaleRho;
+            x += c.bisector.x * bump * shoulderMag;
+            y += c.bisector.y * bump * shoulderMag;
+          }
+
+          pts.push({ x, y, s: p.s, u });
+        }
+
+        // Subtle reverse-entry nib tuck (逆锋起笔) & released tip extension (出锋)
+        const startT = st.tangents[0];
+        const endT = st.tangents[n - 1];
+        const entryNib = V.norm({ x: -0.72, y: -0.69 }); // upper-left oblique placement
+        const entryShift = 7 * scaleRho * params.pressure;
+        const prepPt = {
+          x: pts[0].x + entryNib.x * entryShift - startT.x * 3,
+          y: pts[0].y + entryNib.y * entryShift - startT.y * 3,
+          s: -8,
+          u: 0
+        };
+        pts.unshift(prepPt);
+
+        if (st.taperExit > 0.42 && !st.isDot) {
+          const ext = (10 + 10 * params.slant) * scaleRho;
+          pts.push({
+            x: pts[pts.length - 1].x + endT.x * ext,
+            y: pts[pts.length - 1].y + endT.y * ext,
+            s: st.length + ext,
+            u: 1
+          });
+        }
+
+        // Resample transformed stroke cleanly for smooth brushwork
+        const dense = resamplePolyline(pts, 3.2);
+        const m = dense.length;
+
+        // Optional light inertia smoothing if user raises Inertia slider
+        let finalPts = dense;
+        if (params.inertia > 0.05) {
+          const pass = Math.round(params.inertia * 5);
+          for (let pIdx = 0; pIdx < pass; pIdx++) {
+            const next = finalPts.map(pt => ({ ...pt }));
+            for (let i = 1; i < m - 1; i++) {
+              next[i].x = 0.22 * finalPts[i - 1].x + 0.56 * finalPts[i].x + 0.22 * finalPts[i + 1].x;
+              next[i].y = 0.22 * finalPts[i - 1].y + 0.56 * finalPts[i].y + 0.22 * finalPts[i + 1].y;
+            }
+            finalPts = next;
+          }
+        }
+
+        // Build kinematic samples with deliberate 顿笔 pauses & 提按 width profile
+        const strokeDuration = clamp(0.18 + st.length / 720, 0.18, 0.72);
+        const samples = [];
+        let localT = 0;
+
+        for (let i = 0; i < finalPts.length; i++) {
+          const u = i / Math.max(1, finalPts.length - 1);
+          const origIdx = clamp(Math.floor(u * (st.radii.length - 1)), 0, st.radii.length - 1);
+          const baseR = st.radii[origIdx];
+
+          // Corner proximity factor
+          let cornerPeak = 0;
+          const approxS = u * st.length;
+          for (const c of st.corners) {
+            const d = approxS - c.s;
+            cornerPeak = Math.max(cornerPeak, Math.exp(-(d * d) / (2 * 26 * 26)));
+          }
+
+          // Velocity profile: slow start (起笔), steady middle, pause at corners (顿笔), controlled finish
+          const speedEnv = (0.28 + 0.85 * Math.pow(Math.sin(Math.PI * clamp(u, 0.02, 0.98)), 0.65)) /
+                           (1 + 2.2 * cornerPeak);
+          const speed = 420 * speedEnv;
+          if (i > 0) {
+            const ds = V.dist(finalPts[i - 1], finalPts[i]);
+            localT += ds / Math.max(90, speed);
+          }
+
+          // Calligraphic 提按 (lift & press) envelope
+          const entryPress = Math.exp(-Math.pow((u - 0.055) / 0.055, 2)) * 0.30 * params.pressure;
+          const entryRamp = smoothstep(0, 0.045, u);
+          const waistLift = st.isDot ? 0 : (0.16 * Math.sin(Math.PI * u) * params.pressure * st.straightness);
+          const cornerPress = cornerPeak * 0.34 * params.pressure;
+
+          let exitMod = 1.0;
+          if (st.taperExit > 0.42 && !st.isDot) {
+            // Sharp needle exit (出锋)
+            exitMod = 1.0 - 0.88 * Math.pow(smoothstep(0.76, 1.0, u), 1.35);
+          } else {
+            // Blunt press & tuck (回锋收笔)
+            const endSwell = Math.exp(-Math.pow((u - 0.93) / 0.06, 2)) * 0.22 * params.pressure;
+            const endCap = 1.0 - 0.42 * smoothstep(0.95, 1.0, u);
+            exitMod = (1.0 + endSwell) * endCap;
+          }
+
+          let r = baseR * (0.48 + 0.52 * entryRamp) * (1 + entryPress - waistLift + cornerPress) * exitMod;
+          r *= params.scale;
+          r = clamp(r, 2.2, 68 * params.scale);
+
+          samples.push({
+            x: finalPts[i].x,
+            y: finalPts[i].y,
+            r,
+            speed,
+            t: totalTime + localT,
+            isBridge: false,
+            strokeIdx: st.index,
+            nibMix: (u < 0.14 || u > 0.88 || cornerPeak > 0.3) ? 0.85 : 0.45, // 切锋 at heads/corners, 中锋 mid-stroke
+            aspect: 0.60,
+            dryFactor: params.dry * 0.35
+          });
+        }
+
+        annotateKinematics(samples);
+        chains.push(samples);
+        totalTime += Math.max(strokeDuration * 0.6, localT) + 0.11; // crisp aerial lift pause
+      }
+
+      return {
+        chains,
+        totalTime,
+        bridgeCount: 0,
+        style: 'kaishu'
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // TRANSFORM 2: 行书 (XINGSHU)
+    // -------------------------------------------------------------------------
+    function transformXingshu(glyph, params) {
+      const { strokes, centroid, scaleRho } = glyph;
+      if (!strokes.length) return { chains: [], totalTime: 0, bridgeCount: 0, style: 'xingshu' };
+
+      const sAmt = params.slant;
+      // Global running-script ergonomic shear/slant matrix
+      function warpXing(p) {
+        const dx = p.x - centroid.x;
+        const dy = p.y - centroid.y;
+        return {
+          x: centroid.x + dx * 1.00 - dy * (0.075 * sAmt),
+          y: centroid.y - dx * (0.105 * sAmt) + dy * (1.0 + 0.035 * sAmt)
+        };
+      }
+
+      // 1. Warp each stroke and compute subtle 笔断意连 entry/exit deflections
+      const warpedStrokes = strokes.map((st, idx) => {
+        const pts = st.pts.map(p => {
+          const w = warpXing(p);
+          return { x: w.x, y: w.y, s: p.s, u: p.u };
+        });
+        const tStart = V.norm(V.sub(pts[Math.min(2, pts.length - 1)], pts[0]));
+        const tEnd = V.norm(V.sub(pts[pts.length - 1], pts[Math.max(0, pts.length - 3)]));
+        return { ...st, wPts: pts, tStart, tEnd, idx };
+      });
+
+      // Apply subtle 笔断意连 (intent-connected approach & release flicks)
+      for (let i = 0; i < warpedStrokes.length; i++) {
+        const cur = warpedStrokes[i];
+        if (i < warpedStrokes.length - 1) {
+          const next = warpedStrokes[i + 1];
+          const jump = V.sub(next.wPts[0], cur.wPts[cur.wPts.length - 1]);
+          const jumpDir = V.norm(jump);
+          // Slight exit flick pointing toward next stroke
+          const flick = (10 + 10 * params.ligature) * scaleRho;
+          const last = cur.wPts[cur.wPts.length - 1];
+          cur.wPts.push({
+            x: last.x + (cur.tEnd.x * 0.45 + jumpDir.x * 0.55) * flick,
+            y: last.y + (cur.tEnd.y * 0.45 + jumpDir.y * 0.55) * flick,
+            s: cur.length + flick,
+            u: 1
+          });
+        }
+        if (i > 0) {
+          const prev = warpedStrokes[i - 1];
+          const jump = V.sub(cur.wPts[0], prev.wPts[prev.wPts.length - 1]);
+          const jumpDir = V.norm(jump);
+          const leadIn = (6 + 6 * params.ligature) * scaleRho;
+          const first = cur.wPts[0];
+          cur.wPts.unshift({
+            x: first.x - jumpDir.x * leadIn,
+            y: first.y - jumpDir.y * leadIn,
+            s: -leadIn,
+            u: 0
+          });
+        }
+      }
+
+      // 2. Partition into connected stroke chains via Kinematic Continuity Score C_i
+      const D_xing = (240 + 185 * params.ligature) * scaleRho;
+      const C_thresh = clamp(0.46 - 0.16 * params.ligature, 0.14, 0.85);
+      const rawChains = [[warpedStrokes[0]]];
+      let bridgeCount = 0;
+
+      for (let i = 0; i < warpedStrokes.length - 1; i++) {
+        const a = warpedStrokes[i];
+        const b = warpedStrokes[i + 1];
+        const pEnd = a.wPts[a.wPts.length - 1];
+        const pStart = b.wPts[0];
+        const dVec = V.sub(pStart, pEnd);
+        const dist = V.len(dVec);
+        const dHat = V.norm(dVec);
+        const align = Math.max(0, V.dot(a.tEnd, dHat));
+        const C = Math.exp(-dist / Math.max(40, D_xing)) * (0.65 + 0.35 * align);
+
+        if (params.ligature > 0.05 && C > C_thresh && dist < 440 * scaleRho * Math.max(0.7, params.ligature)) {
+          rawChains[rawChains.length - 1].push(b);
+          bridgeCount++;
+        } else {
+          rawChains.push([b]);
+        }
+      }
+
+      // 3. Build continuous reference trajectory per chain and integrate wrist ODE
+      const omega = clamp(25 - 12 * params.inertia, 9.5, 28);
+      const zeta = clamp(0.84 - 0.22 * params.inertia, 0.55, 0.92);
+      const chains = [];
+      let globalTime = 0;
+
+      for (const group of rawChains) {
+        const refSamples = [];
+        let localT = 0;
+
+        for (let g = 0; g < group.length; g++) {
+          const st = group[g];
+          const resampled = resamplePolyline(st.wPts, 6);
+          const strokeSpeed = 760 + 260 * params.inertia;
+
+          for (let k = 0; k < resampled.length; k++) {
+            const p = resampled[k];
+            if (refSamples.length > 0 && k > 0) {
+              localT += V.dist(resampled[k - 1], p) / strokeSpeed;
+            }
+            const rIdx = clamp(Math.floor(p.u * (st.radii.length - 1)), 0, st.radii.length - 1);
+            refSamples.push({
+              x: p.x,
+              y: p.y,
+              t: localT,
+              baseR: st.radii[rIdx],
+              isBridge: false,
+              bridgeU: 0,
+              strokeIdx: st.idx,
+              uLocal: p.u,
+              taperExit: st.taperExit
+            });
+          }
+
+          // Hermite 牵丝 bridge to next stroke in the same chain
+          if (g < group.length - 1) {
+            const nextSt = group[g + 1];
+            const p0 = resampled[resampled.length - 1];
+            const p1 = nextSt.wPts[0];
+            const dist = Math.max(10, V.dist(p0, p1));
+            const handleLen = Math.min(140, dist * 0.38);
+
+            let m0 = V.mul(st.tEnd, handleLen);
+            let m1 = V.mul(nextSt.tStart, handleLen);
+
+            // Prevent degenerate 1D folding on sharp backtracks
+            const dHat = V.norm(V.sub(p1, p0));
+            if (V.dot(st.tEnd, dHat) < -0.35) {
+              const perp = V.perp(dHat);
+              const bias = perp.y >= 0 ? perp : V.mul(perp, -1);
+              m0 = V.add(m0, V.mul(bias, Math.min(55, dist * 0.22)));
+            }
+
+            const bridgeSpeed = (1080 + 380 * params.inertia);
+            const steps = Math.max(6, Math.ceil(dist / 10));
+            let prevP = p0;
+            for (let b = 1; b < steps; b++) {
+              const bu = b / steps;
+              const bp = evalHermite(p0, m0, p1, m1, bu);
+              localT += V.dist(prevP, bp) / bridgeSpeed;
+              prevP = bp;
+              refSamples.push({
+                x: bp.x,
+                y: bp.y,
+                t: localT,
+                baseR: glyph.meanRadius * 0.72,
+                isBridge: true,
+                bridgeU: bu,
+                strokeIdx: st.idx,
+                uLocal: bu,
+                taperExit: 0.5
+              });
+            }
+            localT += V.dist(prevP, p1) / bridgeSpeed;
+          }
+        }
+
+        // Integrate feedforward wrist ODE
+        const sim = simulateWristTrajectory(refSamples, omega, zeta, 0.96, 0.008);
+        annotateKinematics(sim);
+
+        // Compute dynamic running-script brush width from velocity & curvature
+        const vRef = 820;
+        const nSim = sim.length;
+        const outSamples = sim.map((pt, idx) => {
+          const uChain = idx / Math.max(1, nSim - 1);
+          const absK = Math.abs(pt.curvature || 0);
+
+          // Speed-pressure coupling (fast -> thin, curved pivot -> pressed)
+          const kBoost = 1 + 0.38 * params.pressure * Math.tanh(absK * 24);
+          const vThin = 1 / (1 + 0.38 * params.pressure * Math.pow(pt.speed / vRef, 1.15));
+          // Subtle calligraphic rhythm alternation across strokes
+          const rhythm = 1 + 0.08 * Math.sin(pt.strokeIdx * 1.9 + pt.uLocal * Math.PI);
+
+          let r = pt.baseR * kBoost * vThin * rhythm;
+
+          if (pt.isBridge) {
+            // U-shaped hairline 牵丝 modulation
+            const edge = Math.pow(2 * pt.bridgeU - 1, 4);
+            const hairR = Math.max(2.6, glyph.meanRadius * 0.16);
+            r = hairR + (r * 0.72 - hairR) * edge;
+          } else {
+            // Chain entry & exit tapering
+            if (uChain < 0.04) r *= 0.45 + 0.55 * (uChain / 0.04);
+            if (uChain > 0.90) {
+              const tail = (uChain - 0.90) / 0.10;
+              r *= pt.taperExit > 0.35 ? (1 - 0.82 * tail) : (1 - 0.45 * tail);
+            }
+          }
+
+          r = clamp(r * params.scale, 2.0, 62 * params.scale);
+
+          return {
+            x: pt.x,
+            y: pt.y,
+            r,
+            speed: pt.speed,
+            curvature: pt.curvature,
+            tangent: pt.tangent,
+            t: globalTime + pt.t,
+            isBridge: pt.isBridge,
+            strokeIdx: pt.strokeIdx,
+            nibMix: pt.isBridge ? 0.25 : 0.60,
+            aspect: 0.68,
+            dryFactor: params.dry * 0.75
+          };
+        });
+
+        chains.push(outSamples);
+        globalTime += localT + 0.075;
+      }
+
+      return {
+        chains,
+        totalTime: globalTime,
+        bridgeCount,
+        style: 'xingshu'
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // TRANSFORM 3: 草书 (CAOSHU)
+    // -------------------------------------------------------------------------
+    function transformCaoshu(glyph, params) {
+      const { strokes, centroid, scaleRho } = glyph;
+      if (!strokes.length) return { chains: [], totalTime: 0, bridgeCount: 0, style: 'caoshu' };
+
+      const swayAmt = params.slant;
+      // Expressive S-curve axis sway + dynamic diagonal energy
+      function warpCao(p) {
+        const dx = p.x - centroid.x;
+        const dy = p.y - centroid.y;
+        const swayX = 28 * swayAmt * Math.sin((Math.PI * dy) / 480);
+        return {
+          x: centroid.x + dx * 0.96 - dy * (0.125 * swayAmt) + swayX,
+          y: centroid.y - dx * (0.115 * swayAmt) + dy * (1.03 + 0.04 * swayAmt)
+        };
+      }
+
+      const warped = strokes.map((st, idx) => {
+        const pts = st.pts.map(p => {
+          const w = warpCao(p);
+          return { x: w.x, y: w.y, s: p.s, u: p.u };
+        });
+        const tStart = V.norm(V.sub(pts[Math.min(2, pts.length - 1)], pts[0]));
+        const tEnd = V.norm(V.sub(pts[pts.length - 1], pts[Math.max(0, pts.length - 3)]));
+        return { ...st, wPts: pts, tStart, tEnd, idx };
+      });
+
+      // Build unified continuous path (一笔书), only breaking on extreme jumps if ligature slider is low
+      const breakDist = 520 + 480 * params.ligature;
+      const groups = [[warped[0]]];
+      let bridgeCount = 0;
+
+      for (let i = 0; i < warped.length - 1; i++) {
+        const a = warped[i];
+        const b = warped[i + 1];
+        const d = V.dist(a.wPts[a.wPts.length - 1], b.wPts[0]);
+        if (params.ligature > 0.08 && d < breakDist) {
+          groups[groups.length - 1].push(b);
+          bridgeCount++;
+        } else {
+          groups.push([b]);
+        }
+      }
+
+      // Under-damped viscoelastic arm parameters for flowing simplification & looping
+      const omega = clamp(15.5 - 6.8 * params.inertia, 6.2, 18.0);
+      const zeta = clamp(0.64 - 0.22 * params.inertia, 0.40, 0.72);
+      const lookaheadFactor = clamp(0.92 - 0.16 * params.inertia, 0.72, 0.95);
+
+      const chains = [];
+      let globalTime = 0;
+
+      for (const group of groups) {
+        const refSamples = [];
+        let localT = 0;
+
+        for (let g = 0; g < group.length; g++) {
+          const st = group[g];
+          const resampled = resamplePolyline(st.wPts, 8);
+
+          // Short clustered strokes run faster so arm inertia simplifies them into cursive waves!
+          const clusterBoost = st.length < 150 ? 1.55 : 1.0;
+          const strokeSpeed = (1050 + 480 * params.inertia) * clusterBoost;
+
+          for (let k = 0; k < resampled.length; k++) {
+            const p = resampled[k];
+            if (refSamples.length > 0 && k > 0) {
+              localT += V.dist(resampled[k - 1], p) / strokeSpeed;
+            }
+            const rIdx = clamp(Math.floor(p.u * (st.radii.length - 1)), 0, st.radii.length - 1);
+            refSamples.push({
+              x: p.x,
+              y: p.y,
+              t: localT,
+              baseR: st.radii[rIdx],
+              isBridge: false,
+              bridgeU: 0,
+              strokeIdx: st.idx,
+              uLocal: p.u,
+              taperExit: st.taperExit
+            });
+          }
+
+          // Centrifugal Hermite Loop Bridge (使转/盘绕)
+          if (g < group.length - 1) {
+            const nextSt = group[g + 1];
+            const p0 = resampled[resampled.length - 1];
+            const p1 = nextSt.wPts[0];
+            const dVec = V.sub(p1, p0);
+            const dist = Math.max(12, V.len(dVec));
+            const dHat = V.norm(dVec);
+
+            const handleScale = Math.min(230, dist * (0.42 + 0.16 * params.ligature));
+            let m0 = V.mul(st.tEnd, handleScale);
+            let m1 = V.mul(nextSt.tStart, handleScale);
+
+            // Detect sharp reversal (anti-parallel jump): open into a natural wrist-pronation loop
+            const dotJump = V.dot(st.tEnd, dHat);
+            const loopGain = params.ligature * (0.22 + 0.25 * params.inertia);
+            let loopOffset = { x: 0, y: 0 };
+            if (dotJump < 0.05) {
+              const perp = V.perp(dHat);
+              // Prefer downward-sweeping / clockwise natural right-hand wrist rotation
+              const chosenPerp = (perp.y * 0.75 + perp.x * 0.25) >= 0 ? perp : V.mul(perp, -1);
+              const mag = Math.min(115, dist * loopGain * (1 - dotJump * 0.5));
+              loopOffset = V.mul(chosenPerp, mag);
+            }
+
+            const bridgeSpeed = (1620 + 620 * params.inertia);
+            const steps = Math.max(8, Math.ceil(dist / 12));
+            let prevP = p0;
+            for (let b = 1; b < steps; b++) {
+              const bu = b / steps;
+              const basePt = evalHermite(p0, m0, p1, m1, bu);
+              const arch = Math.sin(Math.PI * bu);
+              const bp = {
+                x: basePt.x + loopOffset.x * arch,
+                y: basePt.y + loopOffset.y * arch
+              };
+              localT += V.dist(prevP, bp) / bridgeSpeed;
+              prevP = bp;
+              refSamples.push({
+                x: bp.x,
+                y: bp.y,
+                t: localT,
+                baseR: glyph.meanRadius * 0.65,
+                isBridge: true,
+                bridgeU: bu,
+                strokeIdx: st.idx,
+                uLocal: bu,
+                taperExit: 0.6
+              });
+            }
+            localT += V.dist(prevP, p1) / bridgeSpeed;
+          }
+        }
+
+        // Integrate under-damped cursive arm ODE
+        const sim = simulateWristTrajectory(refSamples, omega, zeta, lookaheadFactor, 0.0065);
+        annotateKinematics(sim);
+
+        // High-contrast cursive pressure & dramatic heavy-to-hairline modulation
+        const vRef = 1150;
+        const nSim = sim.length;
+        const outSamples = sim.map((pt, idx) => {
+          const uChain = idx / Math.max(1, nSim - 1);
+          const absK = Math.abs(pt.curvature || 0);
+
+          // Heavy press at directional pivots & downward strokes; razor-thin on rapid sweeps
+          const downBias = 1 + 0.18 * Math.max(0, pt.tangent.y);
+          const kPress = 1 + 0.58 * params.pressure * Math.tanh(absK * 28);
+          const vThin = 1 / (1 + 0.65 * params.pressure * Math.pow(pt.speed / vRef, 1.35));
+
+          // Organic calligraphic phrase breathing
+          const pulse = 1 + 0.14 * Math.sin(uChain * Math.PI * 5 + 0.6);
+
+          let r = pt.baseR * downBias * kPress * vThin * pulse;
+
+          if (pt.isBridge) {
+            const edge = Math.pow(2 * pt.bridgeU - 1, 4);
+            const hairR = Math.max(2.2, glyph.meanRadius * 0.14);
+            r = hairR + (r * 0.68 - hairR) * edge;
+          } else {
+            if (uChain < 0.03) r *= 0.45 + 0.55 * (uChain / 0.03);
+            if (uChain > 0.93) r *= 1 - 0.85 * ((uChain - 0.93) / 0.07);
+          }
+
+          r = clamp(r * params.scale, 1.9, 70 * params.scale);
+
+          return {
+            x: pt.x,
+            y: pt.y,
+            r,
+            speed: pt.speed,
+            curvature: pt.curvature,
+            tangent: pt.tangent,
+            t: globalTime + pt.t,
+            isBridge: pt.isBridge,
+            strokeIdx: pt.strokeIdx,
+            nibMix: 0.35, // Rounder, fluid turning brush (圆转)
+            aspect: 0.78,
+            dryFactor: params.dry
+          };
+        });
+
+        chains.push(outSamples);
+        globalTime += localT + 0.06;
+      }
+
+      // Softly fit cursive loops inside the canvas frame if wild inertia overflows margins
+      fitChainsToCanvas(chains, 88);
+
+      return {
+        chains,
+        totalTime: globalTime,
+        bridgeCount,
+        style: 'caoshu'
+      };
+    }
+
+    function fitChainsToCanvas(chains, pad = 85) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const ch of chains) {
+        for (const p of ch) {
+          if (p.x - p.r < minX) minX = p.x - p.r;
+          if (p.x + p.r > maxX) maxX = p.x + p.r;
+          if (p.y - p.r < minY) minY = p.y - p.r;
+          if (p.y + p.r > maxY) maxY = p.y + p.r;
+        }
+      }
+      if (!isFinite(minX)) return;
+      const w = maxX - minX;
+      const h = maxY - minY;
+      const maxSpan = 1024 - 2 * pad;
+      const scale = Math.min(1, maxSpan / Math.max(w, h, 1));
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const targetCx = clamp(cx, pad + (w * scale) * 0.5, 1024 - pad - (w * scale) * 0.5);
+      const targetCy = clamp(cy, pad + (h * scale) * 0.5, 1024 - pad - (h * scale) * 0.5);
+
+      if (scale < 0.999 || Math.abs(targetCx - cx) > 1 || Math.abs(targetCy - cy) > 1) {
+        for (const ch of chains) {
+          for (const p of ch) {
+            p.x = targetCx + (p.x - cx) * scale;
+            p.y = targetCy + (p.y - cy) * scale;
+            p.r *= (0.7 + 0.3 * scale);
+          }
+        }
+      }
+    }
+
+    function runTransform(style, glyph, params) {
+      if (style === 'kaishu') return transformKaishu(glyph, params);
+      if (style === 'xingshu') return transformXingshu(glyph, params);
+      return transformCaoshu(glyph, params);
+    }
+
+    // =========================================================================
+    // 5. VIRTUAL CALLIGRAPHY BRUSH RENDERER (Tip Lag + Tilted Nib + 飞白)
+    // =========================================================================
+    let paperPatternCanvas = null;
+
+    function getPaperCanvas() {
+      if (paperPatternCanvas) return paperPatternCanvas;
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fbf8f1';
+      g.fillRect(0, 0, 256, 256);
+
+      // Subtle deterministic rice-paper fibers
+      for (let i = 0; i < 650; i++) {
+        const x = hash1D(i * 3.1) * 256;
+        const y = hash1D(i * 7.3) * 256;
+        const len = 6 + hash1D(i * 11.7) * 18;
+        const ang = hash1D(i * 5.9) * Math.PI * 2;
+        g.strokeStyle = i % 2 === 0 ? 'rgba(182, 168, 142, 0.13)' : 'rgba(255, 255, 255, 0.35)';
+        g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        g.stroke();
+      }
+      paperPatternCanvas = c;
+      return c;
+    }
+
+    function drawPaperAndGrid(ctx, size, showPaper, showGrid) {
+      ctx.save();
+      if (showPaper) {
+        const pat = ctx.createPattern(getPaperCanvas(), 'repeat');
+        ctx.fillStyle = pat;
+      } else {
+        ctx.fillStyle = '#fffdf8';
+      }
+      ctx.fillRect(0, 0, size, size);
+
+      if (showGrid) {
+        const pad = size * 0.06;
+        const inner = size - pad * 2;
+        ctx.strokeStyle = 'rgba(180, 70, 65, 0.22)';
+        ctx.lineWidth = Math.max(1, size * 0.002);
+        ctx.strokeRect(pad, pad, inner, inner);
+
+        ctx.setLineDash([size * 0.012, size * 0.012]);
+        ctx.strokeStyle = 'rgba(180, 70, 65, 0.16)';
+        ctx.beginPath();
+        // Horizontal & vertical cross
+        ctx.moveTo(pad, size / 2); ctx.lineTo(size - pad, size / 2);
+        ctx.moveTo(size / 2, pad); ctx.lineTo(size / 2, size - pad);
+        // Diagonals (米字格)
+        ctx.moveTo(pad, pad); ctx.lineTo(size - pad, size - pad);
+        ctx.moveTo(size - pad, pad); ctx.lineTo(pad, size - pad);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Renders the raw MakeMeAHanzi strokes + optional medians, numbers, and radii.
+     */
+    function renderRawGlyph(canvas, glyph, opts = {}) {
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const scale = size / 1024;
+      drawPaperAndGrid(ctx, size, opts.showPaper ?? true, opts.showGrid ?? true);
+
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // Draw original MakeMeAHanzi SVG outlines (flipped Y via translate(0, 900) scale(1, -1))
+      ctx.save();
+      ctx.translate(0, 900);
+      ctx.scale(1, -1);
+      ctx.fillStyle = opts.showMedians ? 'rgba(34, 30, 26, 0.22)' : '#1e1b18';
+      for (const pathD of glyph.rawData.strokes) {
+        const p2d = new Path2D(pathD);
+        ctx.fill(p2d);
+      }
+      ctx.restore();
+
+      // Optional extracted medial-radius circles
+      if (opts.showRadii) {
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+        ctx.lineWidth = 1.5;
+        for (const st of glyph.strokes) {
+          for (let i = 0; i < st.pts.length; i += 4) {
+            ctx.beginPath();
+            ctx.arc(st.pts[i].x, st.pts[i].y, st.radii[i], 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Optional raw medians & stroke order numbers
+      if (opts.showMedians) {
+        for (let i = 0; i < glyph.strokes.length; i++) {
+          const st = glyph.strokes[i];
+          const hue = (i * 47) % 360;
+          ctx.strokeStyle = `hsl(${hue}, 65%, 42%)`;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          st.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+
+          // Start dot
+          ctx.fillStyle = `hsl(${hue}, 70%, 38%)`;
+          ctx.beginPath();
+          ctx.arc(st.pts[0].x, st.pts[0].y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (opts.showNumbers) {
+        ctx.font = 'bold 26px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < glyph.strokes.length; i++) {
+          const p = glyph.strokes[i].pts[0];
+          ctx.fillStyle = '#fffdf8';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#a62c2b';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#a62c2b';
+          ctx.fillText(String(i + 1), p.x, p.y + 1);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * Renders a transformed calligraphy result with physical brush-tip lag,
+     * tilted calligraphy nib geometry, and velocity-triggered multi-bristle 飞白.
+     */
+    function renderCalligraphy(canvas, result, opts = {}) {
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const scale = size / 1024;
+      const maxT = opts.maxTime ?? Infinity;
+
+      drawPaperAndGrid(ctx, size, opts.showPaper ?? true, opts.showGrid ?? true);
+
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      let cumArc = 0;
+      const nibAngleFixed = Math.PI * 0.24; // ~43 deg classic brushwork bevel angle
+
+      for (const chain of result.chains) {
+        if (chain.length < 2) continue;
+
+        // Simulate physical bristle-tip lag behind handle position
+        let tipX = chain[0].x;
+        let tipY = chain[0].y;
+
+        for (let i = 1; i < chain.length; i++) {
+          const a = chain[i - 1];
+          const b = chain[i];
+          if (a.t > maxT) break;
+
+          const segT = b.t > maxT ? clamp((maxT - a.t) / Math.max(1e-5, b.t - a.t), 0, 1) : 1;
+          const segDist = V.dist(a, b) * segT;
+          const subSteps = Math.max(1, Math.ceil(segDist / 1.9));
+
+          for (let s = 1; s <= subSteps; s++) {
+            const f = (s / subSteps) * segT;
+            const hx = a.x + (b.x - a.x) * f;
+            const hy = a.y + (b.y - a.y) * f;
+            const r = a.r + (b.r - a.r) * f;
+            const speed = a.speed + (b.speed - a.speed) * f;
+            const dryFactor = a.dryFactor + (b.dryFactor - a.dryFactor) * f;
+            const aspect = a.aspect + (b.aspect - a.aspect) * f;
+            const nibMix = a.nibMix + (b.nibMix - a.nibMix) * f;
+
+            cumArc += segDist / subSteps;
+
+            // Flexible bristle tip drag constraint: ||tip - handle|| <= L(r)
+            const bristleLen = r * 0.34;
+            const dx = tipX - hx;
+            const dy = tipY - hy;
+            const d = Math.hypot(dx, dy);
+            if (d > bristleLen && d > 1e-5) {
+              tipX = hx + (dx / d) * bristleLen;
+              tipY = hy + (dy / d) * bristleLen;
+            }
+            const cx = hx * 0.65 + tipX * 0.35;
+            const cy = hy * 0.65 + tipY * 0.35;
+
+            // Blend brush nib orientation between fixed 43° bevel & travel angle
+            const travelAngle = Math.atan2(b.y - a.y, b.x - a.x);
+            const rot = nibAngleFixed * nibMix + travelAngle * (1 - nibMix);
+
+            // Subtle ink load depletion across character
+            const inkRichness = clamp(1.0 - (cumArc / 11500) * (0.28 * dryFactor), 0.58, 1.0);
+            // Dry-brush / 飞白 intensity increases smoothly at high speeds
+            const dryLevel = clamp(((speed - 680) / 1100) * dryFactor * (1.2 - inkRichness * 0.35), 0, 1);
+
+            if (dryLevel > 0.14 && r > 4.2) {
+              // Multi-bristle rendering for authentic 飞白 (flying white)
+              const bristles = 8;
+              const cosR = Math.cos(rot);
+              const sinR = Math.sin(rot);
+              for (let k = 0; k < bristles; k++) {
+                const frac = (k / (bristles - 1)) * 2 - 1; // [-1, 1] across nib width
+                const nVal = valueNoise1D(cumArc * 0.022 + k * 19.7);
+                const edgeBias = Math.abs(frac) * 0.25;
+                if (nVal + edgeBias < dryLevel * 0.86) continue; // White paper shows through!
+
+                const bx = cx - sinR * frac * r * 0.84;
+                const by = cy + cosR * frac * r * 0.84;
+                const br = Math.max(1.2, (r / bristles) * 1.65 * (1 - 0.25 * Math.abs(frac)));
+                const alpha = clamp(0.88 * inkRichness * (0.7 + 0.3 * nVal), 0.35, 0.94);
+
+                ctx.fillStyle = `rgba(24, 20, 17, ${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.ellipse(bx, by, br * 1.15, br * aspect, rot, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else {
+              // Full saturated sumi-ink elliptical brush stamp
+              const alpha = clamp(0.93 * inkRichness, 0.72, 0.95);
+              ctx.fillStyle = `rgba(24, 20, 17, ${alpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, r, Math.max(1.2, r * aspect), rot, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // Optional Kinematic Math Overlay (centerline colored by speed + dashed bridges)
+      if (opts.showMathOverlay) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const chain of result.chains) {
+          for (let i = 1; i < chain.length; i++) {
+            const a = chain[i - 1];
+            const b = chain[i];
+            if (a.t > maxT) break;
+            const normV = clamp((b.speed - 250) / 1450, 0, 1);
+            // Blue (slow/pressed) -> Amber -> Crimson (fast/light)
+            const hue = Math.round(220 - normV * 215);
+            ctx.strokeStyle = b.isBridge ? 'rgba(166, 44, 43, 0.92)' : `hsla(${hue}, 88%, 50%, 0.9)`;
+            ctx.lineWidth = b.isBridge ? 4 : 5;
+            ctx.setLineDash(b.isBridge ? [10, 7] : []);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. DATA LOADER (jsDelivr CDN + unpkg Fallback + Local graphics.txt)
+    // =========================================================================
+    const dataCache = new Map();
+    const localDict = new Map();
+
+    async function fetchCharacterData(char) {
+      if (localDict.has(char)) return localDict.get(char);
+      if (dataCache.has(char)) return dataCache.get(char);
+
+      const enc = encodeURIComponent(char);
+      const urls = [
+        `https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${enc}.json`,
+        `https://unpkg.com/hanzi-writer-data@2.0.1/${enc}.json`
+      ];
+
+      let lastErr = null;
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          if (!json.strokes || !json.medians) throw new Error('Invalid MakeMeAHanzi format');
+          dataCache.set(char, json);
+          return json;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw new Error(`Could not load "${char}" from MakeMeAHanzi CDN (${lastErr?.message || 'network error'}).`);
+    }
+
+    // =========================================================================
+    // 7. APPLICATION STATE, UI BINDINGS & ANIMATION LOOP
+    // =========================================================================
+    const state = {
+      char: '永',
+      glyph: null,
+      style: 'kaishu',
+      view: 'studio',
+      params: { ...STYLE_PRESETS.kaishu },
+      lastResult: null,
+      animId: null
+    };
+
+    const els = {
+      charForm: document.getElementById('char-form'),
+      charInput: document.getElementById('char-input'),
+      rawBadge: document.getElementById('raw-char-badge'),
+      loadStatus: document.getElementById('load-status'),
+      rawCanvas: document.getElementById('raw-canvas'),
+      outCanvas: document.getElementById('out-canvas'),
+      styleTabs: document.getElementById('style-tabs'),
+      studioGrid: document.getElementById('studio-grid'),
+      galleryGrid: document.getElementById('gallery-grid'),
+      btnStudio: document.getElementById('btn-studio'),
+      btnGallery: document.getElementById('btn-gallery'),
+      btnOffline: document.getElementById('btn-offline'),
+      offlineDrawer: document.getElementById('offline-drawer'),
+      graphicsFile: document.getElementById('graphics-file'),
+      offlineStatus: document.getElementById('offline-status'),
+      jsonPaste: document.getElementById('json-paste'),
+      btnLoadJson: document.getElementById('btn-load-json'),
+      btnAnimate: document.getElementById('btn-animate'),
+      btnDownload: document.getElementById('btn-download'),
+      btnResetParams: document.getElementById('btn-reset-params'),
+      chkRawMedians: document.getElementById('chk-raw-medians'),
+      chkRawNumbers: document.getElementById('chk-raw-numbers'),
+      chkRawRadii: document.getElementById('chk-raw-radii'),
+      chkGrid: document.getElementById('chk-grid'),
+      chkMathOverlay: document.getElementById('chk-math-overlay'),
+      chkPaperGrain: document.getElementById('chk-paper-grain'),
+      mathDesc: document.getElementById('math-desc'),
+      metrics: {
+        strokes: document.getElementById('m-strokes'),
+        radius: document.getElementById('m-radius'),
+        corners: document.getElementById('m-corners'),
+        bridges: document.getElementById('m-bridges'),
+        length: document.getElementById('m-length'),
+        speed: document.getElementById('m-speed')
+      },
+      sliders: {
+        inertia: document.getElementById('sl-inertia'),
+        slant: document.getElementById('sl-slant'),
+        ligature: document.getElementById('sl-ligature'),
+        pressure: document.getElementById('sl-pressure'),
+        scale: document.getElementById('sl-scale'),
+        dry: document.getElementById('sl-dry')
+      },
+      vals: {
+        inertia: document.getElementById('val-inertia'),
+        slant: document.getElementById('val-slant'),
+        ligature: document.getElementById('val-ligature'),
+        pressure: document.getElementById('val-pressure'),
+        scale: document.getElementById('val-scale'),
+        dry: document.getElementById('val-dry')
+      },
+      gallery: {
+        raw: document.getElementById('gal-raw'),
+        kaishu: document.getElementById('gal-kaishu'),
+        xingshu: document.getElementById('gal-xingshu'),
+        caoshu: document.getElementById('gal-caoshu')
+      }
+    };
+
+    function syncSlidersToParams() {
+      for (const k of Object.keys(els.sliders)) {
+        els.sliders[k].value = state.params[k];
+        els.vals[k].textContent = Number(state.params[k]).toFixed(2);
+      }
+      els.mathDesc.innerHTML = STYLE_PRESETS[state.style].description;
+    }
+
+    function stopAnimation() {
+      if (state.animId !== null) {
+        cancelAnimationFrame(state.animId);
+        state.animId = null;
+      }
+    }
+
+    function updateTelemetry(glyph, result) {
+      let totalLen = 0;
+      let peakSpeed = 0;
+      for (const ch of result.chains) {
+        for (let i = 1; i < ch.length; i++) {
+          totalLen += V.dist(ch[i - 1], ch[i]);
+          if (ch[i].speed > peakSpeed) peakSpeed = ch[i].speed;
+        }
+      }
+      els.metrics.strokes.textContent = glyph.strokes.length;
+      els.metrics.radius.textContent = glyph.meanRadius.toFixed(1) + ' px';
+      els.metrics.corners.textContent = glyph.totalCorners;
+      els.metrics.bridges.textContent = result.bridgeCount;
+      els.metrics.length.textContent = Math.round(totalLen) + ' u';
+      els.metrics.speed.textContent = Math.round(peakSpeed) + ' u/s';
+    }
+
+    function renderAll(animate = false) {
+      if (!state.glyph) return;
+      stopAnimation();
+
+      const commonOpts = {
+        showPaper: els.chkPaperGrain.checked,
+        showGrid: els.chkGrid.checked
+      };
+
+      // Render raw panel
+      renderRawGlyph(els.rawCanvas, state.glyph, {
+        ...commonOpts,
+        showMedians: els.chkRawMedians.checked,
+        showNumbers: els.chkRawNumbers.checked,
+        showRadii: els.chkRawRadii.checked
+      });
+
+      // Compute active transform
+      const result = runTransform(state.style, state.glyph, state.params);
+      state.lastResult = result;
+      updateTelemetry(state.glyph, result);
+
+      // Render gallery if visible
+      if (state.view === 'gallery') {
+        renderRawGlyph(els.gallery.raw, state.glyph, {
+          ...commonOpts,
+          showMedians: false,
+          showNumbers: false,
+          showRadii: false
+        });
+        for (const st of ['kaishu', 'xingshu', 'caoshu']) {
+          const p = st === state.style ? state.params : STYLE_PRESETS[st];
+          const res = st === state.style ? result : runTransform(st, state.glyph, p);
+          renderCalligraphy(els.gallery[st], res, { ...commonOpts, showMathOverlay: false });
+        }
+      }
+
+      const outOpts = {
+        ...commonOpts,
+        showMathOverlay: els.chkMathOverlay.checked
+      };
+
+      if (animate && state.view === 'studio') {
+        const startTime = performance.now();
+        // Playback pacing: Kaishu deliberate, Xingshu brisk, Caoshu fluid
+        const speedMult = state.style === 'kaishu' ? 1.15 : (state.style === 'xingshu' ? 1.05 : 0.95);
+        const stepFrame = (now) => {
+          const elapsedSec = ((now - startTime) / 1000) * speedMult;
+          renderCalligraphy(els.outCanvas, result, { ...outOpts, maxTime: elapsedSec });
+          if (elapsedSec < result.totalTime + 0.05) {
+            state.animId = requestAnimationFrame(stepFrame);
+          } else {
+            state.animId = null;
+            renderCalligraphy(els.outCanvas, result, outOpts);
+          }
+        };
+        state.animId = requestAnimationFrame(stepFrame);
+      } else {
+        renderCalligraphy(els.outCanvas, result, outOpts);
+      }
+    }
+
+    async function loadCharacter(rawStr, animate = false) {
+      const match = rawStr.match(/[\u4e00-\u9fff\u3400-\u4dbf]/);
+      const char = match ? match[0] : rawStr.trim()[0];
+      if (!char) return;
+
+      state.char = char;
+      els.charInput.value = char;
+      els.rawBadge.textContent = char;
+      els.loadStatus.className = 'status-line';
+      els.loadStatus.textContent = `Fetching MakeMeAHanzi data for "${char}"...`;
+
+      try {
+        const rawData = await fetchCharacterData(char);
+        state.glyph = analyzeGlyph(rawData);
+        els.loadStatus.textContent = `Loaded ${state.glyph.strokes.length} strokes from MakeMeAHanzi`;
+        renderAll(animate);
+      } catch (err) {
+        els.loadStatus.className = 'status-line error';
+        els.loadStatus.textContent = err.message;
+      }
+    }
+
+    function setStyle(style, animate = true) {
+      state.style = style;
+      state.params = { ...STYLE_PRESETS[style] };
+      for (const btn of els.styleTabs.querySelectorAll('button')) {
+        btn.classList.toggle('active', btn.dataset.style === style);
+      }
+      syncSlidersToParams();
+      renderAll(animate);
+    }
+
+    // Event listeners
+    els.charForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadCharacter(els.charInput.value, true);
+    });
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => loadCharacter(btn.dataset.char, true));
+    });
+
+    els.styleTabs.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => setStyle(btn.dataset.style, true));
+    });
+
+    for (const [k, sl] of Object.entries(els.sliders)) {
+      sl.addEventListener('input', () => {
+        state.params[k] = parseFloat(sl.value);
+        els.vals[k].textContent = state.params[k].toFixed(2);
+        renderAll(false);
+      });
+    }
+
+    els.btnResetParams.addEventListener('click', () => {
+      state.params = { ...STYLE_PRESETS[state.style] };
+      syncSlidersToParams();
+      renderAll(false);
+    });
+
+    [els.chkRawMedians, els.chkRawNumbers, els.chkRawRadii, els.chkGrid, els.chkMathOverlay, els.chkPaperGrain]
+      .forEach(chk => chk.addEventListener('change', () => renderAll(false)));
+
+    els.btnAnimate.addEventListener('click', () => renderAll(true));
+
+    els.btnDownload.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `${state.char}_${state.style}.png`;
+      a.href = els.outCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    els.btnStudio.addEventListener('click', () => {
+      state.view = 'studio';
+      els.btnStudio.classList.add('active');
+      els.btnGallery.classList.remove('active');
+      els.studioGrid.classList.remove('hidden');
+      els.galleryGrid.classList.remove('active');
+      renderAll(false);
+    });
+
+    els.btnGallery.addEventListener('click', () => {
+      state.view = 'gallery';
+      els.btnGallery.classList.add('active');
+      els.btnStudio.classList.remove('active');
+      els.studioGrid.classList.add('hidden');
+      els.galleryGrid.classList.add('active');
+      renderAll(false);
+    });
+
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const targetStyle = card.dataset.jump;
+        state.view = 'studio';
+        els.btnStudio.classList.add('active');
+        els.btnGallery.classList.remove('active');
+        els.studioGrid.classList.remove('hidden');
+        els.galleryGrid.classList.remove('active');
+        setStyle(targetStyle, true);
+      });
+    });
+
+    els.btnOffline.addEventListener('click', () => {
+      els.offlineDrawer.classList.toggle('open');
+    });
+
+    // Local MakeMeAHanzi graphics.txt indexer (one JSON object per line)
+    els.graphicsFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      els.offlineStatus.textContent = `Indexing ${file.name}...`;
+      const text = await file.text();
+      let count = 0;
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        try {
+          const obj = JSON.parse(line);
+          if (obj.character && obj.strokes && obj.medians) {
+            localDict.set(obj.character, obj);
+            count++;
+          }
+        } catch (_) {}
+      }
+      els.offlineStatus.textContent = `Indexed ${count.toLocaleString()} characters from ${file.name}. Ready offline!`;
+      if (count > 0) loadCharacter(state.char, false);
+    });
+
+    els.btnLoadJson.addEventListener('click', () => {
+      try {
+        const obj = JSON.parse(els.jsonPaste.value.trim());
+        if (!obj.strokes || !obj.medians) throw new Error('JSON must contain "strokes" and "medians" arrays.');
+        const label = obj.character || '自定义';
+        state.char = label;
+        els.rawBadge.textContent = label;
+        state.glyph = analyzeGlyph(obj);
+        els.loadStatus.className = 'status-line';
+        els.loadStatus.textContent = `Loaded ${state.glyph.strokes.length} strokes from pasted JSON`;
+        renderAll(true);
+      } catch (err) {
+        els.offlineStatus.textContent = `JSON error: ${err.message}`;
+      }
+    });
+
+    // Boot
+    syncSlidersToParams();
+    loadCharacter('永', true);
+  })();
+  </script>
+</body>
+</html>
